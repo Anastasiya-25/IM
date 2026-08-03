@@ -1,5 +1,5 @@
-import { Injectable } from '@angular/core';
-import {Observable, Subject, throwError} from "rxjs";
+import {Injectable} from '@angular/core';
+import {BehaviorSubject, Observable, pipe, tap, throwError} from "rxjs";
 import {DefaultResponseType} from "../../../types/default-response.type";
 import {LoginResponseType} from "../../../types/login-response.type";
 import {HttpClient} from "@angular/common/http";
@@ -13,7 +13,7 @@ export class AuthService {
   public refreshTokenKey: string = 'refreshToken';
   public userIdKey: string = 'userId';
 
-  public isLogged$: Subject<boolean> = new Subject<boolean>();
+  public isLogged$: BehaviorSubject<boolean> = new BehaviorSubject<boolean>(this.getIsLoggedIn());
   private isLogged: boolean = false;
 
   constructor(private http: HttpClient) {
@@ -21,19 +21,44 @@ export class AuthService {
   }
 
   login(email: string, password: string, rememberMe: boolean): Observable<DefaultResponseType | LoginResponseType> {
-    return this.http.post<DefaultResponseType | LoginResponseType>(environment.api + 'login', {email, password, rememberMe});
+    return this.http.post<DefaultResponseType | LoginResponseType>(environment.api + 'login', {
+      email,
+      password,
+      rememberMe
+    })
+      .pipe(
+        tap((data: DefaultResponseType | LoginResponseType) => {
+          const loginResponse = data as LoginResponseType;
+          if (loginResponse.accessToken && loginResponse.refreshToken) {
+            this.setTokens(loginResponse.accessToken, loginResponse.refreshToken);
+            if (loginResponse.userId) {
+              this.userId = loginResponse.userId;
+            }
+          }
+        })
+      );
   }
 
   signup(email: string, password: string, passwordRepeat: string): Observable<DefaultResponseType | LoginResponseType> {
-    return this.http.post<DefaultResponseType | LoginResponseType>(environment.api + 'signup', {email, password, passwordRepeat});
+    return this.http.post<DefaultResponseType | LoginResponseType>(environment.api + 'signup', {
+      email,
+      password,
+      passwordRepeat
+    });
   }
 
   logout(): Observable<DefaultResponseType> {
     const tokens = this.getTokens();
     if (tokens && tokens.refreshToken) {
-      return this.http.post<DefaultResponseType>(environment.api + 'logout', {refreshToken: tokens.refreshToken});
+      return this.http.post<DefaultResponseType>(environment.api + 'logout', {refreshToken: tokens.refreshToken})
+        .pipe(
+          tap(() => {
+            this.removeTokens();
+          })
+        );
     }
-    throw throwError(() => 'Can not find token');
+    this.removeTokens();
+    return throwError(() => 'Can not find token');
   }
 
   refresh(): Observable<DefaultResponseType | LoginResponseType> {
@@ -63,7 +88,7 @@ export class AuthService {
     this.isLogged$.next(false);
   }
 
-  public getTokens(): {accessToken: string | null, refreshToken: string | null} {
+  public getTokens(): { accessToken: string | null, refreshToken: string | null } {
     return {
       accessToken: localStorage.getItem(this.accessTokenKey),
       refreshToken: localStorage.getItem(this.refreshTokenKey),

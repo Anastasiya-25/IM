@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, ElementRef, HostListener, OnInit} from '@angular/core';
 import {ProductService} from "../../../shared/services/product.service";
 import {ProductType} from "../../../../types/product.type";
 import {CategoryService} from "../../../shared/services/category.service";
@@ -39,7 +39,7 @@ export class CatalogComponent implements OnInit {
 
   constructor(private productService: ProductService, private categoryService: CategoryService,
               private activatedRoute: ActivatedRoute, private router: Router, private cartService: CartService,
-              private favoriteService: FavoriteService, private authService: AuthService,) {
+              private favoriteService: FavoriteService, private authService: AuthService, private elementRef: ElementRef) {
   }
 
   ngOnInit(): void {
@@ -194,9 +194,20 @@ export class CatalogComponent implements OnInit {
   }
 
   openNextPage() {
-    if (this.activeParams.page && this.activeParams.page < this.pages.length) {
-      this.activeParams.page++;
+    const currentPage = Number(this.activeParams.page) || 1;
+    if (currentPage < this.pages.length) {
+      this.activeParams = {
+        ...this.activeParams,
+        page: currentPage + 1
+      }
       this.router.navigate(['/catalog'], {queryParams: this.activeParams});
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  click(event: Event) {
+    if (this.sortingOpen && !this.elementRef.nativeElement.contains(event.target)) {
+      this.sortingOpen = false;
     }
   }
 }

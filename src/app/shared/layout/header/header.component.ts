@@ -11,7 +11,7 @@ import {ProductService} from "../../services/product.service";
 import {ProductType} from "../../../../types/product.type";
 import {environment} from "../../../../environments/environment";
 import {FormControl} from "@angular/forms";
-import {debounceTime} from "rxjs";
+import {debounceTime, switchMap} from "rxjs";
 
 @Component({
   selector: 'app-header',
@@ -54,18 +54,33 @@ export class HeaderComponent implements OnInit {
       this.count = count;
     });
 
-    this.authService.isLogged$.subscribe((isLogged: boolean) => {
-      this.isLogged = isLogged;
-    });
-
-      this.cartService.getCartCount()
-        .subscribe
-        ((data: { count: number } | DefaultResponseType) => {
-          if ((data as DefaultResponseType).error !== undefined) {
-            throw new Error((data as DefaultResponseType).message);
-          }
-          this.count = (data as { count: number }).count;
+    this.authService.isLogged$
+      .pipe(
+        switchMap((isLogged: boolean) => {
+          this.isLogged = isLogged;
+          console.log(this.isLogged);
+          return this.cartService.getCartCount();
         })
+      )
+      .subscribe({
+        next: (data: { count: number } | DefaultResponseType) => {
+          if ((data as DefaultResponseType).error !== undefined) {
+            console.error((data as DefaultResponseType).message);
+          }
+        },
+        error: (err) => {
+          console.error('Ошибка при получении корзины:', err);
+        }
+      });
+
+      // this.cartService.getCartCount()
+      //   .subscribe
+      //   ((data: { count: number } | DefaultResponseType) => {
+      //     if ((data as DefaultResponseType).error !== undefined) {
+      //       throw new Error((data as DefaultResponseType).message);
+      //     }
+      //     this.count = (data as { count: number }).count;
+      //   })
 
       // this.cartService.count$
       //   .subscribe(count => {
