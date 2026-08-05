@@ -60,7 +60,7 @@ export class OrderComponent implements OnInit {
         }
         this.cart = data as CartType;
         if (!this.cart || (this.cart && this.cart.items.length === 0)) {
-          this._snackBar.open('Карзина пустая');
+          this._snackBar.open('Корзина пустая');
           this.router.navigate(['/']);
         }
         this.calculateTotal();

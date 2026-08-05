@@ -54,40 +54,23 @@ export class HeaderComponent implements OnInit {
       this.count = count;
     });
 
+    this.getCountCart();
     this.authService.isLogged$
-      .pipe(
-        switchMap((isLogged: boolean) => {
-          this.isLogged = isLogged;
-          console.log(this.isLogged);
-          return this.cartService.getCartCount();
-        })
-      )
-      .subscribe({
-        next: (data: { count: number } | DefaultResponseType) => {
-          if ((data as DefaultResponseType).error !== undefined) {
-            console.error((data as DefaultResponseType).message);
-          }
-        },
-        error: (err) => {
-          console.error('Ошибка при получении корзины:', err);
-        }
+      .subscribe((isLoggedIn: boolean) => {
+        this.isLogged = isLoggedIn;
+        this.getCountCart();
       });
+  }
 
-      // this.cartService.getCartCount()
-      //   .subscribe
-      //   ((data: { count: number } | DefaultResponseType) => {
-      //     if ((data as DefaultResponseType).error !== undefined) {
-      //       throw new Error((data as DefaultResponseType).message);
-      //     }
-      //     this.count = (data as { count: number }).count;
-      //   })
-
-      // this.cartService.count$
-      //   .subscribe(count => {
-      //     this.count = count;
-      //   })
-
-
+  getCountCart(): void {
+    this.cartService.getCartCount()
+      .subscribe
+      ((data: { count: number } | DefaultResponseType) => {
+        if ((data as DefaultResponseType).error !== undefined) {
+          throw new Error((data as DefaultResponseType).message);
+        }
+        this.count = (data as { count: number }).count;
+      })
   }
 
   logout(): void {

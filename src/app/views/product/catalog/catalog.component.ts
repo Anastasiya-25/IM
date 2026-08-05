@@ -206,7 +206,7 @@ export class CatalogComponent implements OnInit {
 
   @HostListener('document:click', ['$event'])
   click(event: Event) {
-    if (this.sortingOpen && !this.elementRef.nativeElement.contains(event.target)) {
+    if (this.sortingOpen && (event.target as HTMLInputElement).className.indexOf('catalog-sorting') === -1) {
       this.sortingOpen = false;
     }
   }
